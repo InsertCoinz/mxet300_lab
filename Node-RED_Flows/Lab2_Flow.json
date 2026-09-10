@@ -1,0 +1,152 @@
+[
+    {
+        "id": "7c62ca8ccc7281ff",
+        "type": "inject",
+        "z": "d7dfe4537dc2a27d",
+        "name": "",
+        "props": [
+            {
+                "p": "payload"
+            },
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "repeat": "1",
+        "crontab": "",
+        "once": false,
+        "onceDelay": 0.1,
+        "topic": "",
+        "payload": "",
+        "payloadType": "date",
+        "x": 210,
+        "y": 240,
+        "wires": [
+            [
+                "ee0478106131d706"
+            ]
+        ]
+    },
+    {
+        "id": "ee0478106131d706",
+        "type": "file in",
+        "z": "d7dfe4537dc2a27d",
+        "name": "",
+        "filename": "/tmp/voltage.txt",
+        "filenameType": "str",
+        "format": "utf8",
+        "chunk": false,
+        "sendError": false,
+        "encoding": "none",
+        "allProps": false,
+        "x": 480,
+        "y": 260,
+        "wires": [
+            [
+                "37e9e71c0b97f97d",
+                "ac1582f69f6e3898"
+            ]
+        ]
+    },
+    {
+        "id": "37e9e71c0b97f97d",
+        "type": "ui_gauge",
+        "z": "d7dfe4537dc2a27d",
+        "name": "",
+        "group": "979a8bf9ddb68028",
+        "order": 0,
+        "width": 0,
+        "height": 0,
+        "gtype": "gage",
+        "title": "Voltage",
+        "label": "V",
+        "format": "{{value}}",
+        "min": "10",
+        "max": "15",
+        "colors": [
+            "#d50000",
+            "#e6e600",
+            "#00aa2b"
+        ],
+        "seg1": "11",
+        "seg2": "11.5",
+        "diff": false,
+        "className": "",
+        "x": 760,
+        "y": 260,
+        "wires": []
+    },
+    {
+        "id": "ac1582f69f6e3898",
+        "type": "ui_chart",
+        "z": "d7dfe4537dc2a27d",
+        "name": "",
+        "group": "979a8bf9ddb68028",
+        "order": 1,
+        "width": 0,
+        "height": 0,
+        "label": "Voltage over Time",
+        "chartType": "line",
+        "legend": "false",
+        "xformat": "HH:mm:ss",
+        "interpolate": "linear",
+        "nodata": "",
+        "dot": false,
+        "ymin": "10",
+        "ymax": "15",
+        "removeOlder": "1",
+        "removeOlderPoints": "",
+        "removeOlderUnit": "60",
+        "cutout": 0,
+        "useOneColor": false,
+        "useUTC": false,
+        "colors": [
+            "#1f77b4",
+            "#aec7e8",
+            "#ff7f0e",
+            "#2ca02c",
+            "#98df8a",
+            "#d62728",
+            "#ff9896",
+            "#9467bd",
+            "#c5b0d5"
+        ],
+        "outputs": 1,
+        "useDifferentColor": false,
+        "className": "",
+        "x": 730,
+        "y": 180,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "979a8bf9ddb68028",
+        "type": "ui_group",
+        "name": "Battery",
+        "tab": "a205c8c07cf62116",
+        "order": 1,
+        "disp": true,
+        "width": 6,
+        "collapse": false,
+        "className": ""
+    },
+    {
+        "id": "a205c8c07cf62116",
+        "type": "ui_tab",
+        "name": "Lab_2",
+        "icon": "dashboard",
+        "order": 1,
+        "disabled": false,
+        "hidden": false
+    },
+    {
+        "id": "1611fcb3e022f01d",
+        "type": "global-config",
+        "env": [],
+        "modules": {
+            "node-red-dashboard": "3.6.6"
+        }
+    }
+]
