@@ -1,0 +1,74 @@
+[
+    {
+        "id": "d85847070186ac84",
+        "type": "ui_chart",
+        "z": "d7dfe4537dc2a27d",
+        "name": "",
+        "group": "986512ec337ac813",
+        "order": 2,
+        "width": 0,
+        "height": 0,
+        "label": "Chassis Speed (m/s)",
+        "chartType": "line",
+        "legend": "false",
+        "xformat": "HH:mm:ss",
+        "interpolate": "linear",
+        "nodata": "",
+        "dot": false,
+        "ymin": "",
+        "ymax": "",
+        "removeOlder": 1,
+        "removeOlderPoints": "",
+        "removeOlderUnit": "60",
+        "cutout": 0,
+        "useOneColor": false,
+        "useUTC": false,
+        "colors": [
+            "#1f77b4",
+            "#aec7e8",
+            "#ff7f0e",
+            "#2ca02c",
+            "#98df8a",
+            "#d62728",
+            "#ff9896",
+            "#9467bd",
+            "#c5b0d5"
+        ],
+        "outputs": 1,
+        "useDifferentColor": false,
+        "className": "",
+        "x": 780,
+        "y": 460,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "986512ec337ac813",
+        "type": "ui_group",
+        "name": "Speeds",
+        "tab": "d8fcdf2d51be9163",
+        "order": 2,
+        "disp": true,
+        "width": 6,
+        "collapse": false,
+        "className": ""
+    },
+    {
+        "id": "d8fcdf2d51be9163",
+        "type": "ui_tab",
+        "name": "Lab 5",
+        "icon": "dashboard",
+        "order": 3,
+        "disabled": false,
+        "hidden": false
+    },
+    {
+        "id": "a27d6f5d10832e94",
+        "type": "global-config",
+        "env": [],
+        "modules": {
+            "node-red-dashboard": "3.6.6"
+        }
+    }
+]
