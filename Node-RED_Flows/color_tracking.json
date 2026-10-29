@@ -1,0 +1,49 @@
+[
+    {
+        "id": "4aad901a.c4f48",
+        "type": "ui_template",
+        "z": "32980006.220a9",
+        "group": "112a075e.b4c559",
+        "name": "Stream",
+        "order": 6,
+        "width": "6",
+        "height": "12",
+        "format": "<img src=\"http://192.168.1.121:8090/?action=stream\"/>",
+        "storeOutMessages": true,
+        "fwdInMessages": true,
+        "resendOnRefresh": false,
+        "templateScope": "local",
+        "className": "",
+        "x": 120,
+        "y": 40,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "112a075e.b4c559",
+        "type": "ui_group",
+        "name": "Stream",
+        "tab": "be2adfe.9f92d2",
+        "order": 1,
+        "disp": true,
+        "width": "12",
+        "collapse": false
+    },
+    {
+        "id": "be2adfe.9f92d2",
+        "type": "ui_tab",
+        "name": "MJPG-Streamer",
+        "icon": "dashboard",
+        "disabled": false,
+        "hidden": false
+    },
+    {
+        "id": "26a2ef484c211468",
+        "type": "global-config",
+        "env": [],
+        "modules": {
+            "node-red-dashboard": "3.6.6"
+        }
+    }
+]
