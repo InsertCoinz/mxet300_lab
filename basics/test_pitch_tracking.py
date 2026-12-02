@@ -17,7 +17,7 @@ import target_config as cfg
 from turret_pitch import Pitch, pitch_command
 
 TARGET_NAME = "RED"     # Which entry of TARGETS in target_config.py to track
-IMPORT_WHEEL_CODE = False  # True: load the wheel modules and send them a ZERO-speed command every loop
+IMPORT_WHEEL_CODE = True  # True: load the wheel modules and send them a ZERO-speed command every loop
                            # (the wheels do NOT move). Use it to check whether the wheel code
                            # interferes with the pitch pins. Compare against False.
 DRY_RUN     = False     # True: only print what the motor WOULD do (motor stays off).

@@ -33,7 +33,14 @@ SEARCH_ORDER = "any"
 # ---------------------------------------------------------------------------
 # Search / tracking behavior (wheels)
 # ---------------------------------------------------------------------------
-SEARCH_TURN   = 0.5    # Turning effort while searching. Flip the sign to spin the other way.
+# Search is "turn a little, stop, look". Turn rates are chassis rad/s (+ = left/counter-clockwise).
+SEARCH_TURN      = 0.4  # Turn rate during each search step. Flip the sign to search the other way.
+SEARCH_STEP_TIME = 0.5  # Seconds of turning per step. Each step should turn LESS than half the
+                        # camera view, so nothing is skipped. If the robot barely moves, raise this.
+SEARCH_LOOK_TIME = 0.5  # Seconds stopped between steps so the camera gets sharp, current frames
+REACQUIRE_TURN   = 0.3  # Turn rate when turning BACK toward a target that slipped out of view
+REACQUIRE_TIME   = 3.0  # Max seconds spent turning back before returning to the normal search
+CENTER_MAX_TURN  = 0.4  # Cap on the turn rate while centering (stops it whipping past the target)
 TURN_GAIN     = 1.1    # How hard to correct heading while centering (same idea as your -1.1*angle)
 ANGLE_MARGIN  = 0.1    # Radians from image center (horizontal) that counts as "centered"
 CENTER_FRAMES = 50      # Must stay centered (both axes) this many frames in a row before announcing
@@ -97,6 +104,28 @@ BACKUP_MAX_TIME = 2.0    # Max total seconds of backing per balloon (including b
                        # lost low target back into view), then it accepts the best it can do
 
 # ---------------------------------------------------------------------------
+# Trigger servo (pinion gear driving a straight rack that pulls the trigger)
+# Wiring: yellow (signal) -> pin 33 (GPIO 13), brown (ground) -> pin 34, red (+5V) -> 5V supply
+# Find REST and FIRE first with:  python3 turret_trigger.py
+# ---------------------------------------------------------------------------
+TRIGGER_ENABLED      = True  # Set True once REST and FIRE angles are measured
+TRIGGER_PIN          = 13     # GPIO (BCM) number = physical pin 33
+TRIGGER_REST_ANGLE   = 180     # PLACEHOLDER: angle where the rack is pulled back (trigger released)
+TRIGGER_FIRE_ANGLE   = 0    # PLACEHOLDER: angle where the rack has pulled the trigger
+                              # Firing spins the servo COUNTERCLOCKWISE. On most hobby servos a
+                              # LARGER angle = counterclockwise (looking at the gear), so FIRE > REST.
+                              # If yours turns clockwise toward FIRE, make FIRE smaller than REST.
+                              # Don't go past the end of the rack: the servo will stall and strain
+TRIGGER_MOVE_TIME    = 0.5    # Seconds to let the servo travel between REST and FIRE
+TRIGGER_HOLD_TIME    = 0.1    # Seconds to hold the trigger pulled
+TRIGGER_SHOTS        = 1      # Shots per balloon
+TRIGGER_BETWEEN_SHOTS = 0.5   # Seconds between shots (if TRIGGER_SHOTS > 1)
+TRIGGER_RELAX        = True   # Stop the servo signal when idle (no buzzing or heat).
+                              # Set False if the rack drifts forward on its own.
+TRIGGER_MIN_PULSE_MS = 0.5    # Pulse width for 0 degrees (typical hobby servo: 0.5-1.0 ms)
+TRIGGER_MAX_PULSE_MS = 2.5    # Pulse width for 180 degrees (typical: 2.0-2.5 ms)
+
+# ---------------------------------------------------------------------------
 # Camera
 # ---------------------------------------------------------------------------
 SIZE_W = 240           # Resized image width in pixels
@@ -104,3 +133,9 @@ SIZE_H = 160           # Resized image height in pixels
 FOV    = 1             # Camera horizontal field of view in radians (estimate)
 FOV_V  = 0.75          # Camera vertical field of view in radians (estimate)
 LOOP_DELAY = 0.05      # Seconds between frames
+
+# ---------------------------------------------------------------------------
+# Debug printing
+# ---------------------------------------------------------------------------
+DEBUG_VISION = True    # Print what the camera sees every frame: each color's blob size and position
+DEBUG_EVERY  = 1       # Print every Nth frame only (e.g. 3) if the output scrolls too fast
