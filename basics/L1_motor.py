@@ -15,6 +15,10 @@ left_chA  = pwm(17, frequency=frq,initial_value=0)     # PIN 11        GPIO17
 left_chB  = pwm(18, frequency=frq,initial_value=0)     # PIN 12        GPIO18
 right_chA = pwm(22, frequency=frq,initial_value=0)     # PIN 15        GPIO22
 right_chB = pwm(23, frequency=frq,initial_value=0)     # PIN 16        GPIO23
+turret_chA = pwm(25, frequency=frq,initial_value=0)    # PIN 22        GPIO25
+turret_chB = pwm(5, frequency=frq,initial_value=0)     # PIN 29        GPIO5
+turret_en =  pwm(12, frequency=frq,initial_value=0)    # PIN 32        GPIO12
+
 
 def computePWM(speed):              # take an argument in range [-1,1]
     if speed == 0:
@@ -37,6 +41,11 @@ def sendRight(mySpeed):         # takes at least 0.3 ms
     right_chB.value = myPWM[0]
     right_chA.value = myPWM[1]
 
+def sendUp(mySpeed):
+    myPWM = computePWM(mySpeed)
+    turret_chB.value = myPWM[0]
+    turret_chA.value = myPWM[1]
+
 # THIS LOOP ONLY RUNS IF THE PROGRAM IS CALLED DIRECTLY
 if __name__ == "__main__":
     myRate = 0.
@@ -53,3 +62,11 @@ if __name__ == "__main__":
         sendLeft(0)
         sendRight(0)
         time.sleep(4)
+        print("motors.py: aiming up")
+        sendUp(0.8)
+        time.sleep(4)
+        print("motors.py: aiming down")
+        sendUp(-0.8)
+        time.sleep(4)
+        print("motors.py: stopping turret")
+        sendUp(0)

@@ -37,17 +37,19 @@ size_h = 160	# Resized image height. This is the image height in pixels.
 fov = 1         # Camera field of view in rad (estimate)
 
 #    Color Range, described in HSV
-v1_min = 20      # Minimum H value
-v2_min = 100     # Minimum S value
-v3_min = 35      # Minimum V value
+v1_min = 0      # Minimum H value
+v2_min = 75     # Minimum S value
+v3_min = 225      # Minimum V value
 
-v1_max = 35     # Maximum H value
-v2_max = 210    # Maximum S value
+v1_max = 185     # Maximum H value
+v2_max = 220    # Maximum S value
 v3_max = 255    # Maximum V value
 
-target_width = 80      # Target pixel width of tracked object
+target_width = 40      # Target pixel width of tracked object
 angle_margin = 0.1      # Radians object can be from image center to be considered "centered"
 width_margin = 10       # Minimum width error to drive forward/back
+target_height = 40
+height_margin = 10
 
 def main():
     # Try opening camera with default method
@@ -108,13 +110,13 @@ def main():
                     
                     wheel_speed = ik.getPdTargets(np.array([0.8*fwd_effort, -0.5*angle]))   # Find wheel speeds for approach and heading correction
                     sc.driveClosedLoop(wheel_speed, wheel_measured, 0)  # Drive closed loop
-                    print("Angle: ", angle, " | Target L/R: ", *wheel_speed, " | Measured L\R: ", *wheel_measured)
+                    print("Width: ", w, "Angle: ", angle, " | Target L/R: ", *wheel_speed, " | Measured L\R: ", *wheel_measured)
                     continue
 
                 wheel_speed = ik.getPdTargets(np.array([0, -1.1*angle]))    # Find wheel speeds for only turning
 
                 sc.driveClosedLoop(wheel_speed, wheel_measured, 0)          # Drive robot
-                print("Angle: ", angle, " | Target L/R: ", *wheel_speed, " | Measured L\R: ", *wheel_measured)
+                print("Width: ", w,"Angle: ", angle, " | Target L/R: ", *wheel_speed, " | Measured L\R: ", *wheel_measured)
 
             else:
                 print("No targets")
