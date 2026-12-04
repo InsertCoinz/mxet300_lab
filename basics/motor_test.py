@@ -2,8 +2,8 @@ import RPi.GPIO as GPIO
 from time import sleep
 
 IN1, IN2, ENA = 25, 5, 12   # BCM (GPIO) numbers
-SPEED = 80                  # percent duty cycle
-RUN_TIME = 0.75              # seconds
+SPEED = 100                  # percent duty cycle
+RUN_TIME = 0.7            # seconds
 
 GPIO.setmode(GPIO.BCM)
 GPIO.setup([IN1, IN2, ENA], GPIO.OUT)
@@ -22,11 +22,11 @@ def stop():
 
 try:
   
-    print("Direction 2 (back)...")
-    run(False)
-    sleep(RUN_TIME)
-    stop()
-    print("Done.")
+    #print("Direction 2 (back)...")
+    #run(False)
+    #sleep(RUN_TIME)
+    #stop()
+    #print("Done.")
 
     print("Direction 1...")
     run(True)

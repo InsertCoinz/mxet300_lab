@@ -1,0 +1,141 @@
+# target_config.py
+# ALL tunable values live here. You should not need to edit L3_target_search.py.
+#
+# HSV note (OpenCV): H is 0-179, S and V are 0-255.
+# Red wraps around the ends of the hue scale, so red usually needs TWO ranges
+# (one near 0 and one near 179). Any color can have one or more ranges.
+
+# ---------------------------------------------------------------------------
+# TARGETS: your HSV values. Each range is ((H_min, S_min, V_min), (H_max, S_max, V_max)).
+# A color can have more than one range (add another tuple to its "ranges" list).
+# To change a color, edit its numbers here. To add or remove a color, add or remove a block.
+# ---------------------------------------------------------------------------
+TARGETS = [
+    {
+        "name": "RED",
+        # Note: OpenCV hue only goes up to 179, so the 225 below acts as 179 (effective 120-179).
+        "ranges": [((120, 80, 115), (225, 255, 255))],
+    },
+    {
+        "name": "GREEN",
+        "ranges": [((40, 100, 80), (115, 185, 200))],
+    },
+    {
+        "name": "YELLOW",
+        "ranges": [((10, 200, 80), (60, 255, 255))],
+    },
+]
+
+# "any"    -> go to whichever remaining balloon it sees first
+# "listed" -> find them strictly in the order listed above (RED, then GREEN, then YELLOW)
+SEARCH_ORDER = "any"
+
+# ---------------------------------------------------------------------------
+# Search / tracking behavior (wheels)
+# ---------------------------------------------------------------------------
+# Search is "turn a little, stop, look". Turn rates are chassis rad/s (+ = left/counter-clockwise).
+SEARCH_TURN      = 0.4  # Turn rate during each search step. Flip the sign to search the other way.
+SEARCH_STEP_TIME = 0.5  # Seconds of turning per step. Each step should turn LESS than half the
+                        # camera view, so nothing is skipped. If the robot barely moves, raise this.
+SEARCH_LOOK_TIME = 0.5  # Seconds stopped between steps so the camera gets sharp, current frames
+REACQUIRE_TURN   = 0.3  # Turn rate when turning BACK toward a target that slipped out of view
+REACQUIRE_TIME   = 3.0  # Max seconds spent turning back before returning to the normal search
+CENTER_MAX_TURN  = 0.4  # Cap on the turn rate while centering (stops it whipping past the target)
+TURN_GAIN     = 1.1    # How hard to correct heading while centering (same idea as your -1.1*angle)
+ANGLE_MARGIN  = 0.1    # Radians from image center (horizontal) that counts as "centered"
+CENTER_FRAMES = 50      # Must stay centered (both axes) this many frames in a row before announcing
+LOST_FRAMES   = 10     # Frames the locked target can vanish before going back to searching
+CENTER_TIMEOUT = 8.0    # Max seconds spent centering ONE balloon before identifying it anyway
+MIN_AREA      = 150    # Minimum blob area (pixels) to count as a balloon. Raise it to ignore noise.
+ANNOUNCE_PAUSE = 8.0     # Seconds the robot holds still after a balloon is centered and identified.
+                       # Make this long enough for the flywheel to spin up and fire.
+
+# ---------------------------------------------------------------------------
+# Pitch motor (L298N channel A). Pin numbers are BCM (GPIO) numbers.
+# ---------------------------------------------------------------------------
+PITCH_ENABLED  = True  # Set False to run the search code with the pitch motor disabled
+DEBUG_PITCH    = True  # Print what the pitch motor is doing every frame while tracking (set False when done)
+PITCH_IN1      = 25    # L298N IN1
+PITCH_IN2      = 5     # L298N IN2
+PITCH_EN       = 12    # L298N ENA (remove the ENA jumper on the board)
+PITCH_PWM_FREQ = 1000  # Hz
+
+# PITCH_DIRECTION: a positive command must move the barrel UP.
+# If it moves down instead, set this to -1.
+PITCH_DIRECTION = -1
+
+# Vertical centering
+PITCH_GAIN      = 100  # Motor effort (%) per radian of vertical error
+PITCH_MIN_SPEED = 80   # Lowest effort that actually moves the motor
+PITCH_MAX_SPEED = 80   # Cap on effort (same as min = constant speed while moving)
+PITCH_MARGIN    = 0.08 # Radians from image center (vertical) that counts as "centered"
+PITCH_BRAKE     = False  # True = brake when stopped (helps if the barrel sags), False = coast
+
+# --- Position tracking (no encoder, no homing) -----------------------------
+# The pitch motor does NOT move at startup. Position is estimated from motor run time,
+# starting from wherever you place the barrel BEFORE launching the program.
+# Position 0 = top, PITCH_TRAVEL_BUDGET = bottom (seconds of travel at PITCH_REF_SPEED).
+# Only the BOTTOM is protected. There is no upward limit, so the barrel can always tilt up.
+# Downward travel available at startup = (1 - PITCH_START_POSITION) x PITCH_TRAVEL_BUDGET.
+PITCH_START_POSITION = 0.5 # Barrel position at startup: 0.0 = top, 0.5 = mid-travel, 1.0 = bottom
+PITCH_RETURN_TO_START = True  # While searching, tilt the barrel back to the start position so the
+                              # next balloon (maybe at a different height) comes into view
+PITCH_REF_SPEED     = 80   # Effort (%) at which you measured the full-travel time
+PITCH_TRAVEL_BUDGET = 0.5  # PLACEHOLDER: time a full top-to-bottom sweep at PITCH_REF_SPEED,
+                           # then set this a bit LESS (e.g. 80%) so the software stops before
+                           # the mechanical limit. Without switches this is your only protection.
+
+# --- Optional bottom limit switch -------------------------------------------
+USE_BOTTOM_SWITCH = False  # True if you wired a switch at the bottom of travel
+PITCH_LIMIT_DOWN  = 21     # GPIO (BCM) for that switch, wired between the pin and ground
+BOTTOM_SWITCH_NC  = False  # True for a normally-closed switch (a broken wire then reads as
+                           # "pressed", so the motor stops instead of driving on)
+
+# --- Backing up when the pitch can't reach the target ----------------------
+# If the pitch motor is at its limit and the target is still above/below image center,
+# the robot drives backward. Moving away shrinks the up/down angle to the target, so it
+# drifts toward the image center. It keeps steering left/right while backing.
+# NOTE: there are no rear sensors, so make sure the area behind the robot is clear.
+BACKUP_ENABLED         = False
+BACKUP_FOR_LOW_TARGETS  = True   # Target below center while the barrel is at its bottom limit
+BACKUP_FOR_HIGH_TARGETS = True   # Target above center while the barrel is at its top limit
+BACKUP_SPEED    = 0.3    # Reverse effort (same units as the forward effort in your tracking code)
+BACKUP_MAX_TIME = 2.0    # Max total seconds of backing per balloon (including backing up to bring a
+                       # lost low target back into view), then it accepts the best it can do
+
+# ---------------------------------------------------------------------------
+# Trigger servo (pinion gear driving a straight rack that pulls the trigger)
+# Wiring: yellow (signal) -> pin 33 (GPIO 13), brown (ground) -> pin 34, red (+5V) -> 5V supply
+# Find REST and FIRE first with:  python3 turret_trigger.py
+# ---------------------------------------------------------------------------
+TRIGGER_ENABLED      = False  # Set True once REST and FIRE angles are measured
+TRIGGER_PIN          = 13     # GPIO (BCM) number = physical pin 33
+TRIGGER_REST_ANGLE   = 90     # PLACEHOLDER: angle where the rack is pulled back (trigger released)
+TRIGGER_FIRE_ANGLE   = 120    # PLACEHOLDER: angle where the rack has pulled the trigger
+                              # Firing spins the servo COUNTERCLOCKWISE. On most hobby servos a
+                              # LARGER angle = counterclockwise (looking at the gear), so FIRE > REST.
+                              # If yours turns clockwise toward FIRE, make FIRE smaller than REST.
+                              # Don't go past the end of the rack: the servo will stall and strain
+TRIGGER_MOVE_TIME    = 0.4    # Seconds to let the servo travel between REST and FIRE
+TRIGGER_HOLD_TIME    = 0.2    # Seconds to hold the trigger pulled
+TRIGGER_SHOTS        = 1      # Shots per balloon
+TRIGGER_BETWEEN_SHOTS = 0.5   # Seconds between shots (if TRIGGER_SHOTS > 1)
+TRIGGER_RELAX        = True   # Stop the servo signal when idle (no buzzing or heat).
+                              # Set False if the rack drifts forward on its own.
+TRIGGER_MIN_PULSE_MS = 0.5    # Pulse width for 0 degrees (typical hobby servo: 0.5-1.0 ms)
+TRIGGER_MAX_PULSE_MS = 2.5    # Pulse width for 180 degrees (typical: 2.0-2.5 ms)
+
+# ---------------------------------------------------------------------------
+# Camera
+# ---------------------------------------------------------------------------
+SIZE_W = 240           # Resized image width in pixels
+SIZE_H = 160           # Resized image height in pixels
+FOV    = 1             # Camera horizontal field of view in radians (estimate)
+FOV_V  = 0.75          # Camera vertical field of view in radians (estimate)
+LOOP_DELAY = 0.05      # Seconds between frames
+
+# ---------------------------------------------------------------------------
+# Debug printing
+# ---------------------------------------------------------------------------
+DEBUG_VISION = True    # Print what the camera sees every frame: each color's blob size and position
+DEBUG_EVERY  = 1       # Print every Nth frame only (e.g. 3) if the output scrolls too fast

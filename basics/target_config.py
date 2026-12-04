@@ -22,7 +22,7 @@ TARGETS = [
     },
     {
         "name": "YELLOW",
-        "ranges": [((10, 200, 80), (60, 255, 255))],
+        "ranges": [((5, 105, 110), (60, 255, 255))],
     },
 ]
 
@@ -66,10 +66,10 @@ PITCH_DIRECTION = -1
 
 # Vertical centering
 PITCH_GAIN      = 100  # Motor effort (%) per radian of vertical error
-PITCH_MIN_SPEED = 80   # Lowest effort that actually moves the motor
-PITCH_MAX_SPEED = 80   # Cap on effort (same as min = constant speed while moving)
+PITCH_MIN_SPEED = 100   # Lowest effort that actually moves the motor
+PITCH_MAX_SPEED = 100   # Cap on effort (same as min = constant speed while moving)
 PITCH_MARGIN    = 0.08 # Radians from image center (vertical) that counts as "centered"
-PITCH_BRAKE     = False  # True = brake when stopped (helps if the barrel sags), False = coast
+PITCH_BRAKE     = True  # True = brake when stopped (helps if the barrel sags), False = coast
 
 # --- Position tracking (no encoder, no homing) -----------------------------
 # The pitch motor does NOT move at startup. Position is estimated from motor run time,
@@ -80,8 +80,8 @@ PITCH_BRAKE     = False  # True = brake when stopped (helps if the barrel sags),
 PITCH_START_POSITION = 0.5 # Barrel position at startup: 0.0 = top, 0.5 = mid-travel, 1.0 = bottom
 PITCH_RETURN_TO_START = True  # While searching, tilt the barrel back to the start position so the
                               # next balloon (maybe at a different height) comes into view
-PITCH_REF_SPEED     = 80   # Effort (%) at which you measured the full-travel time
-PITCH_TRAVEL_BUDGET = 0.5  # PLACEHOLDER: time a full top-to-bottom sweep at PITCH_REF_SPEED,
+PITCH_REF_SPEED     = 100   # Effort (%) at which you measured the full-travel time
+PITCH_TRAVEL_BUDGET = 0.7  # PLACEHOLDER: time a full top-to-bottom sweep at PITCH_REF_SPEED,
                            # then set this a bit LESS (e.g. 80%) so the software stops before
                            # the mechanical limit. Without switches this is your only protection.
 
@@ -102,6 +102,14 @@ BACKUP_FOR_HIGH_TARGETS = True   # Target above center while the barrel is at it
 BACKUP_SPEED    = 0.3    # Reverse effort (same units as the forward effort in your tracking code)
 BACKUP_MAX_TIME = 2.0    # Max total seconds of backing per balloon (including backing up to bring a
                        # lost low target back into view), then it accepts the best it can do
+
+# ---------------------------------------------------------------------------
+# Firing rules
+# ---------------------------------------------------------------------------
+FIRE_COLORS    = ["RED"]  # Only these colors get shot. GREEN and YELLOW are announced but never fired at.
+FIRE_HOLD_TIME = 4.0      # Seconds a RED balloon must stay centered (both axes, in a row) before firing (3-5)
+AIM_TIMEOUT    = 20.0     # Max seconds spent trying to hold a RED balloon steady. If it never holds,
+                          # the robot does NOT fire and moves on to the next balloon.
 
 # ---------------------------------------------------------------------------
 # Trigger servo (pinion gear driving a straight rack that pulls the trigger)

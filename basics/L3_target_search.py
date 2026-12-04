@@ -2,7 +2,9 @@
 # SCUTTLE searches for balloons, then:
 #   1) centers it HORIZONTALLY by turning the wheels,
 #   2) centers it VERTICALLY with the pitch motor (same pitch.track() step as test_pitch_tracking.py),
-#   3) announces its color, holds still for ANNOUNCE_PAUSE seconds, and goes looking for the next one.
+#   3) announces its color,
+#   4) RED only (FIRE_COLORS): keeps it centered for FIRE_HOLD_TIME seconds in a row, then fires the trigger,
+#   5) holds still for ANNOUNCE_PAUSE seconds and goes looking for the next one.
 # All settings and HSV colors are in target_config.py.
 #
 # Search is "turn a little, stop, look" so the camera gets sharp, current frames.
@@ -159,12 +161,17 @@ def sign(x):
     return 1.0 if x > 0 else -1.0
 
 
-def on_target_centered(name, trigger):
-    """Called once when a balloon is centered. Fires the trigger servo (if enabled).
-    Put any flywheel spin-up code here too. The robot then holds still for ANNOUNCE_PAUSE seconds."""
-    if trigger:
-        print("FIRING at %s" % name)
-        trigger.fire(cfg.TRIGGER_SHOTS)
+def should_fire(name, trigger):
+    """Only colors listed in FIRE_COLORS (RED) get shot, and only if the trigger is enabled."""
+    return trigger is not None and name in cfg.FIRE_COLORS
+
+
+def fire_at(name, trigger):
+    """Called after a FIRE_COLORS balloon has stayed centered for FIRE_HOLD_TIME seconds."""
+    print("*" * 30)
+    print("  FIRING at %s BALLOON" % name)
+    print("*" * 30)
+    trigger.fire(cfg.TRIGGER_SHOTS)
 
 
 def main():
@@ -183,6 +190,9 @@ def main():
     last_angle = 0.0                    # where the target was last seen (horizontal, radians)
     last_frame = -1                     # number of the last frame processed
     last_rotation = 0.0                 # last turn command; 0 = robot was holding still
+    aiming = False                      # True after a RED balloon is announced: hold it centered, then fire
+    aim_started = 0.0                   # when aiming began (for AIM_TIMEOUT)
+    centered_since = None               # when the target became centered on both axes (None = not centered)
 
     # SEARCH sub-phases: "turn" for SEARCH_STEP_TIME, then "look" (stopped) for SEARCH_LOOK_TIME
     phase, phase_end = "look", time() + cfg.SEARCH_LOOK_TIME
@@ -226,6 +236,7 @@ def main():
                     last_rotation = cfg.SEARCH_TURN if phase == "turn" else 0.0   # was it moving?
                     print("Spotted %s at angle %.2f. Centering..." % (locked["name"], last_angle))
                     state, centered_count, lost_count, started = CENTER, 0, 0, now
+                    aiming, centered_since = False, None
                     continue
 
                 if now >= phase_end:    # switch between turning and looking
@@ -251,6 +262,7 @@ def main():
                 if now > reacquire_end:
                     stop_wheels()
                     print("Couldn't find %s again. Searching." % locked["name"])
+                    aiming, centered_since = False, None
                     state, phase, phase_end = SEARCH, "look", now + cfg.SEARCH_LOOK_TIME
                     continue
                 turn(reacquire_dir, wheel_measured)
@@ -260,6 +272,7 @@ def main():
             result = find_target(hsv, locked)
             if result is None:                      # target not visible in this frame
                 lost_count += 1
+                centered_since = None               # lost sight: the hold timer starts over
                 stop_wheels()
                 if pitch:
                     pitch.stop()
@@ -289,6 +302,7 @@ def main():
                 last_rotation = rotation
                 turn(rotation, wheel_measured)
                 centered_count = 0
+                centered_since = None
                 print("Turning | angle:", angle)
             else:                                   # 2) centered left/right: now use the pitch motor
                 stop_wheels()
@@ -296,8 +310,39 @@ def main():
                 status = pitch.track(vangle) if pitch else "centered"
                 # "moving" = still tilting. "centered" or "limit" (can't tilt further) = done.
                 centered_count = 0 if status == "moving" else centered_count + 1
+                if status == "moving":
+                    centered_since = None
+                elif centered_since is None:
+                    centered_since = now            # just became centered on both axes
                 print("Pitching | vertical error:", vangle, "|", status,
                       "| position: %.2f" % pitch.position if pitch else "")
+
+            # ---------------- AIMING (RED only): stay centered FIRE_HOLD_TIME s in a row, then fire ----------------
+            if aiming:
+                held = now - centered_since if centered_since is not None else 0.0
+                if held >= cfg.FIRE_HOLD_TIME:
+                    stop_wheels()
+                    if pitch:
+                        pitch.stop()
+                    fire_at(locked["name"], trigger)
+                elif now - aim_started > cfg.AIM_TIMEOUT:
+                    stop_wheels()
+                    if pitch:
+                        pitch.stop()
+                    print("Couldn't hold %s centered for %.1f s within %.0f s. NOT firing; moving on."
+                          % (locked["name"], cfg.FIRE_HOLD_TIME, cfg.AIM_TIMEOUT))
+                else:
+                    print("Aiming at %s | centered for %.1f / %.1f s" % (locked["name"], held, cfg.FIRE_HOLD_TIME))
+                    continue
+                # fired (or gave up): hold still, then search for the next balloon
+                sleep(cfg.ANNOUNCE_PAUSE)
+                aiming, centered_since = False, None
+                remaining.remove(locked)
+                state, phase, phase_end = SEARCH, "turn", time() + cfg.SEARCH_STEP_TIME
+                reset_wheel_pid()
+                if remaining:
+                    print("Looking for: %s" % ", ".join(t["name"] for t in remaining))
+                continue
 
             timed_out = now - started > cfg.CENTER_TIMEOUT
             if centered_count < cfg.CENTER_FRAMES and not timed_out:
@@ -312,7 +357,13 @@ def main():
             print("=" * 30)
             print("  I SEE: %s BALLOON" % locked["name"])
             print("=" * 30)
-            on_target_centered(locked["name"], trigger)
+            if should_fire(locked["name"], trigger):
+                # RED: keep tracking it; fire only after it stays centered for FIRE_HOLD_TIME seconds
+                print("%s is a target. Holding it centered for %.1f s before firing..."
+                      % (locked["name"], cfg.FIRE_HOLD_TIME))
+                aiming, aim_started = True, now
+                continue
+            print("%s is not a target. Not firing." % locked["name"])
             sleep(cfg.ANNOUNCE_PAUSE)
 
             remaining.remove(locked)
