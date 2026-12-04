@@ -5,6 +5,11 @@
 #   3) announces its color,
 #   4) RED only (FIRE_COLORS): keeps it centered for FIRE_HOLD_TIME seconds in a row, then fires the trigger,
 #   5) holds still for ANNOUNCE_PAUSE seconds and goes looking for the next one.
+# RED (REPEAT_COLORS) is never "done": after each shot the robot ignores red for AFTER_FIRE_IGNORE
+# seconds (so it turns away from the balloon it just shot) and then keeps hunting for more red.
+# GREEN and YELLOW are found once each. Stop the robot with Ctrl-C.
+# Before searching, the robot drives START_PATH (L3_path_drive.py), going around the OBSTACLE if it's
+# in the way. Set START_PATH_ENABLED = False to skip straight to the search.
 # All settings and HSV colors are in target_config.py.
 #
 # Search is "turn a little, stop, look" so the camera gets sharp, current frames.
@@ -22,6 +27,7 @@ import L2_kinematics as kin
 import target_config as cfg
 from turret_pitch import Pitch      # import AFTER the L2_ modules (they set the GPIO mode)
 from turret_trigger import Trigger
+import L3_path_drive as path
 
 SEARCH, CENTER, REACQUIRE = "SEARCH", "CENTER", "REACQUIRE"
 KERNEL = np.ones((5, 5), np.uint8)
@@ -193,15 +199,28 @@ def main():
     aiming = False                      # True after a RED balloon is announced: hold it centered, then fire
     aim_started = 0.0                   # when aiming began (for AIM_TIMEOUT)
     centered_since = None               # when the target became centered on both axes (None = not centered)
+    ignore_until = {}                   # color name -> time until which that color is ignored while searching
+    shots_fired = 0                     # red balloons fired at so far
+
+    def finish_target():
+        """Done with the locked balloon: one-time colors are crossed off, repeat colors (RED) stay
+        on the list but are ignored for AFTER_FIRE_IGNORE s so the robot turns away from this one."""
+        if locked["name"] in cfg.REPEAT_COLORS:
+            ignore_until[locked["name"]] = time() + cfg.AFTER_FIRE_IGNORE
+        else:
+            remaining.remove(locked)
+        print("Looking for: %s" % ", ".join(t["name"] for t in remaining))
 
     # SEARCH sub-phases: "turn" for SEARCH_STEP_TIME, then "look" (stopped) for SEARCH_LOOK_TIME
     phase, phase_end = "look", time() + cfg.SEARCH_LOOK_TIME
     reacquire_dir, reacquire_end = 0.0, 0.0
 
-    stop_wheels()
-    print("Searching for: %s" % ", ".join(t["name"] for t in remaining))
-
     try:
+        if cfg.START_PATH_ENABLED:
+            path.run_start_path(camera, pitch)     # drive the start path (and around the obstacle)
+
+        stop_wheels()
+        print("Searching for: %s" % ", ".join(t["name"] for t in remaining))
         while remaining:
             sleep(cfg.LOOP_DELAY)
             if pitch:
@@ -227,7 +246,8 @@ def main():
 
             # ---------------- SEARCH: turn a little, stop, look ----------------
             if state == SEARCH:
-                candidates = remaining if cfg.SEARCH_ORDER == "any" else remaining[:1]
+                active = [t for t in remaining if ignore_until.get(t["name"], 0) <= now]
+                candidates = active if cfg.SEARCH_ORDER == "any" else active[:1]
                 # Any sighting counts, even a glimpse while turning: stop right away and center it.
                 seen = best_candidate(hsv, candidates)
                 if seen:
@@ -325,6 +345,8 @@ def main():
                     if pitch:
                         pitch.stop()
                     fire_at(locked["name"], trigger)
+                    shots_fired += 1
+                    print("Red balloons fired at so far: %d" % shots_fired)
                 elif now - aim_started > cfg.AIM_TIMEOUT:
                     stop_wheels()
                     if pitch:
@@ -337,11 +359,9 @@ def main():
                 # fired (or gave up): hold still, then search for the next balloon
                 sleep(cfg.ANNOUNCE_PAUSE)
                 aiming, centered_since = False, None
-                remaining.remove(locked)
+                finish_target()
                 state, phase, phase_end = SEARCH, "turn", time() + cfg.SEARCH_STEP_TIME
                 reset_wheel_pid()
-                if remaining:
-                    print("Looking for: %s" % ", ".join(t["name"] for t in remaining))
                 continue
 
             timed_out = now - started > cfg.CENTER_TIMEOUT
@@ -366,16 +386,14 @@ def main():
             print("%s is not a target. Not firing." % locked["name"])
             sleep(cfg.ANNOUNCE_PAUSE)
 
-            remaining.remove(locked)
+            finish_target()
             state, phase, phase_end = SEARCH, "turn", time() + cfg.SEARCH_STEP_TIME
             reset_wheel_pid()
-            if remaining:
-                print("Looking for: %s" % ", ".join(t["name"] for t in remaining))
 
         print("All targets found!" if not remaining else "Stopped early.")
 
     except KeyboardInterrupt:
-        pass
+        print("Stopped. Red balloons fired at: %d" % shots_fired)
 
     finally:
         stop_wheels()

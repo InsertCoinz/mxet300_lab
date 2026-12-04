@@ -104,12 +104,67 @@ BACKUP_MAX_TIME = 2.0    # Max total seconds of backing per balloon (including b
                        # lost low target back into view), then it accepts the best it can do
 
 # ---------------------------------------------------------------------------
+# Start path (driven ONCE at startup, before the search). See L3_path_drive.py
+# Steps run in order: ("forward", meters), ("back", meters), ("right", degrees), ("left", degrees)
+# ---------------------------------------------------------------------------
+START_PATH_ENABLED = True
+START_PATH = [("forward", 2.5), ("right",45),("forward",0.7)]
+TURN_PATH = [("right", 45)]
+PATH_SPEED        = 0.2  # m/s while driving the path (SCUTTLE max is about 0.4)
+PATH_SLOW_SPEED   = 0.15  # m/s for the last PATH_SLOW_ZONE meters of each move (stops more accurately)
+PATH_SLOW_ZONE    = 0.10  # meters
+HEADING_GAIN      = 0.0   # How hard it steers to stay straight (rad/s per rad of heading error)
+HEADING_MAX_CORRECTION = 0.5  # Cap on that steering (rad/s)
+PATH_TURN_SPEED   = 0.8   # rad/s for path turns
+PATH_TURN_MIN_SPEED = 0.5 # rad/s: slowest turn speed near the end (too low and the wheels stall)
+PATH_TURN_GAIN    = 1.5   # Turn speed per rad of heading left to turn
+PATH_TURN_TOLERANCE_DEG = 2.0  # A turn is done within this many degrees
+PATH_DEBUG        = True  # Print x, y, heading while driving the path
+
+# Encoder calibration. Check with:  python3 L3_path_drive.py odom  (push the robot by hand)
+#   Push it exactly 1.00 m: if it says 0.95 m, set ODOM_DIST_SCALE = 1.00 / 0.95
+#   Spin it exactly 360 deg: if it says 340 deg, set ODOM_TURN_SCALE = 360 / 340
+ODOM_DIST_SCALE = 2.0
+ODOM_TURN_SCALE = 1.0
+
+# ---------------------------------------------------------------------------
+# Obstacle (watched for by the camera only while driving forward on the start path)
+# Same HSV format as TARGETS. Its color must NOT overlap RED, GREEN or YELLOW.
+# ---------------------------------------------------------------------------
+OBSTACLE_ENABLED = True
+OBSTACLE = {
+    "name": "OBSTACLE",
+    "ranges": [((90, 120, 0), (130, 255, 255))],   # PLACEHOLDER (Target). Set to your object's color.
+}
+OBSTACLE_TRIGGER_AREA   = 1000  # PLACEHOLDER: blob area (pixels) when it's close enough to go around.
+                                # It grows as the robot gets closer: watch the "obstacle seen: area"
+                                # prints and use the area at the distance you want it to react.
+OBSTACLE_PATH_ANGLE     = 0.35  # Only avoid it if it's within this angle (rad) of straight ahead
+OBSTACLE_CONFIRM_FRAMES = 3     # Frames in a row before reacting (ignores one-frame glitches)
+AVOID_SIDE        = "auto"      # "left", "right", or "auto" (go around on the side away from it)
+AVOID_BACKUP_M    = 0.20        # Back up this far first
+AVOID_SIDESTEP_M  = 0.40        # Then sideways this far (must clear the object's half-width + robot's)
+# How far forward it drives before coming back to the path is worked out from these three:
+OBSTACLE_TRIGGER_DISTANCE_M = 0.50  # PLACEHOLDER: distance from the robot's CENTER to the obstacle's
+                                    # front face at the moment it reacts (measure it once)
+OBSTACLE_DEPTH_M  = 0.30        # PLACEHOLDER: how deep the obstacle is (front to back, along the path)
+AVOID_CLEARANCE_M = 0.30        # Extra distance past the obstacle before turning back in
+                                # (about half the robot's length plus a margin)
+AVOID_MAX_PER_LEG = 10000           # Max detours per path segment (stops endless loops)
+
+# ---------------------------------------------------------------------------
 # Firing rules
 # ---------------------------------------------------------------------------
 FIRE_COLORS    = ["RED"]  # Only these colors get shot. GREEN and YELLOW are announced but never fired at.
 FIRE_HOLD_TIME = 4.0      # Seconds a RED balloon must stay centered (both axes, in a row) before firing (3-5)
 AIM_TIMEOUT    = 20.0     # Max seconds spent trying to hold a RED balloon steady. If it never holds,
                           # the robot does NOT fire and moves on to the next balloon.
+
+REPEAT_COLORS     = ["RED"]  # Colors that are never "done": after firing, the robot keeps searching for
+                             # more of them. GREEN and YELLOW are only found once each.
+AFTER_FIRE_IGNORE = 3.0      # Seconds red is ignored after a shot while the robot keeps turning, so it
+                             # doesn't lock right back onto the balloon it just shot. Raise it if it
+                             # re-targets the same balloon; lower it if red balloons are close together.
 
 # ---------------------------------------------------------------------------
 # Trigger servo (pinion gear driving a straight rack that pulls the trigger)

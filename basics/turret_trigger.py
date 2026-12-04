@@ -80,7 +80,7 @@ if __name__ == "__main__":
             elif cmd == "f":
                 print("Firing: %.0f -> %.0f -> %.0f"
                       % (cfg.TRIGGER_REST_ANGLE, cfg.TRIGGER_FIRE_ANGLE, cfg.TRIGGER_REST_ANGLE))
-                for i in range(0,14):
+                for i in range(0,1):
                     t.fire()
                     t.relax()
                     i+=1
